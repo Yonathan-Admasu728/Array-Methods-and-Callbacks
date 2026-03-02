@@ -1,15 +1,1417 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>JavaScript Foundations</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  </head>
-  <body>
-    <p>Open up the console to check your work!</p>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Command Center</title>
+  <style>
+    /* ── Reset & Variables ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-      <script type ="text/JavaScript" src="fifa.js" ></script>
-      <script type ="module" src="index.js" ></script>
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --card:      #222632;
+      --border:    #2e3348;
+      --text:      #e2e4ed;
+      --muted:     #8b8fa7;
+      --accent:    #6c8cff;
+      --accent2:   #a78bfa;
+      --accent3:   #34d399;
+      --accent4:   #f59e42;
+      --accent5:   #f472b6;
+      --danger:    #ef4444;
+      --radius:    12px;
+      --radius-sm: 8px;
+      --shadow:    0 2px 16px rgba(0,0,0,.28);
+      --transition: .2s cubic-bezier(.4,0,.2,1);
+    }
 
-  </body>
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ── Scrollbar ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Header / Top Bar ──────────────────────────────────── */
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+
+    .topbar-brand .logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 16px; font-weight: 800; color: #fff;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 16px;
+      width: 380px;
+      transition: border-color var(--transition);
+    }
+    .search-box:focus-within { border-color: var(--accent); }
+    .search-box svg { flex-shrink: 0; color: var(--muted); }
+    .search-box input {
+      background: none; border: none; outline: none;
+      color: var(--text); font-size: .9rem; width: 100%;
+    }
+    .search-box input::placeholder { color: var(--muted); }
+    .search-box kbd {
+      font-size: .7rem; background: var(--border); color: var(--muted);
+      padding: 2px 6px; border-radius: 4px; font-family: inherit;
+    }
+
+    .topbar-actions {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .clock {
+      font-size: .85rem; color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-icon {
+      width: 36px; height: 36px;
+      display: grid; place-items: center;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .btn-icon:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ── Sidebar ────────────────────────────────────────────── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 0;
+      overflow-y: auto;
+      height: calc(100vh - 57px);
+      position: sticky;
+      top: 57px;
+    }
+
+    .sidebar-section {
+      padding: 0 16px;
+      margin-bottom: 24px;
+    }
+
+    .sidebar-label {
+      font-size: .65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      padding: 0 12px;
+      margin-bottom: 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: .875rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .nav-link:hover { background: var(--card); color: var(--text); }
+    .nav-link.active { background: rgba(108,140,255,.12); color: var(--accent); }
+    .nav-link svg { flex-shrink: 0; }
+    .nav-link .badge {
+      margin-left: auto;
+      font-size: .7rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 10px;
+    }
+
+    /* ── Main Content ──────────────────────────────────────── */
+    .main {
+      padding: 28px 32px;
+      overflow-y: auto;
+      height: calc(100vh - 57px);
+    }
+
+    .section { margin-bottom: 40px; display: none; }
+    .section.active { display: block; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+
+    .section-subtitle {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* ── Cards Grid ─────────────────────────────────────────── */
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid-2 { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: all var(--transition);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+    .card:hover::before { opacity: 1; }
+
+    .card-icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      display: grid; place-items: center;
+      margin-bottom: 14px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .card-title {
+      font-size: .95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: .8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      font-size: .68rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(108,140,255,.1);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .tag.green { background: rgba(52,211,153,.1); color: var(--accent3); }
+    .tag.purple { background: rgba(167,139,250,.1); color: var(--accent2); }
+    .tag.orange { background: rgba(245,158,66,.1); color: var(--accent4); }
+    .tag.pink { background: rgba(244,114,182,.1); color: var(--accent5); }
+
+    /* ── Link Cards (compact) ──────────────────────────────── */
+    .link-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all var(--transition);
+      cursor: pointer;
+    }
+    .link-card:hover {
+      border-color: var(--accent);
+      background: rgba(108,140,255,.04);
+    }
+    .link-card .link-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: grid; place-items: center;
+      flex-shrink: 0;
+      font-size: .95rem;
+    }
+    .link-card .link-info { flex: 1; min-width: 0; }
+    .link-card .link-name {
+      font-size: .85rem; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .link-card .link-url {
+      font-size: .72rem; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .link-card .link-arrow {
+      color: var(--muted);
+      transition: all var(--transition);
+      flex-shrink: 0;
+    }
+    .link-card:hover .link-arrow { color: var(--accent); transform: translateX(2px); }
+
+    /* ── Cheat Sheet ───────────────────────────────────────── */
+    .cheat-group {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .cheat-group-header {
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      background: rgba(108,140,255,.03);
+      border-bottom: 1px solid var(--border);
+      transition: background var(--transition);
+    }
+    .cheat-group-header:hover { background: rgba(108,140,255,.06); }
+    .cheat-group-title {
+      font-size: .95rem; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .cheat-group-toggle {
+      color: var(--muted);
+      transition: transform var(--transition);
+    }
+    .cheat-group.collapsed .cheat-group-toggle { transform: rotate(-90deg); }
+    .cheat-group.collapsed .cheat-body { display: none; }
+
+    .cheat-body { padding: 16px 20px; }
+
+    .cheat-row {
+      display: grid;
+      grid-template-columns: minmax(170px, 30%) 1fr;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(46,51,72,.5);
+      font-size: .84rem;
+    }
+    .cheat-row:last-child { border-bottom: none; }
+
+    .cheat-cmd {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      color: var(--accent3);
+      background: rgba(52,211,153,.06);
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: .78rem;
+      display: inline-block;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .cheat-cmd:hover { background: rgba(52,211,153,.14); }
+    .cheat-cmd::after {
+      content: ' \f0c5';
+      font-family: inherit;
+      font-size: .65rem;
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+    .cheat-cmd:hover::after { opacity: .5; }
+
+    .cheat-desc { color: var(--muted); }
+
+    /* ── Quick Notes / Sticky ──────────────────────────────── */
+    .notes-area {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .notes-area textarea {
+      width: 100%;
+      min-height: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: .84rem;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .notes-area textarea:focus { border-color: var(--accent); }
+    .notes-meta {
+      display: flex; justify-content: space-between;
+      align-items: center; margin-top: 10px;
+      font-size: .75rem; color: var(--muted);
+    }
+
+    /* ── Bookmarks Bar ─────────────────────────────────────── */
+    .bm-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .bm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: .8rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .bm-chip:hover {
+      background: rgba(108,140,255,.08);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    /* ── Stats Row ─────────────────────────────────────────── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .stat-label { font-size: .75rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .06em; }
+    .stat-value { font-size: 1.6rem; font-weight: 700; }
+    .stat-change { font-size: .75rem; margin-top: 4px; }
+    .stat-change.up { color: var(--accent3); }
+    .stat-change.down { color: var(--danger); }
+
+    /* ── Modal ──────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(4px);
+      z-index: 500;
+      place-items: center;
+    }
+    .modal-overlay.open { display: grid; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      width: 90%;
+      max-width: 520px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    }
+    .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 18px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: .78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: .88rem;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      padding: 9px 20px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #5a7af0; }
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,.1); }
+
+    /* ── Toast ──────────────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 20px;
+      font-size: .84rem;
+      box-shadow: var(--shadow);
+      animation: toastIn .3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.success { border-left: 3px solid var(--accent3); }
+    .toast.info { border-left: 3px solid var(--accent); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .sidebar.mobile-open {
+        display: block;
+        position: fixed;
+        inset: 57px 0 0;
+        z-index: 90;
+        width: 260px;
+        height: auto;
+      }
+      .search-box { width: 200px; }
+      .main { padding: 20px 16px; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 16px; }
+      .search-box { display: none; }
+    }
+
+    /* ── Category Colors ───────────────────────────────────── */
+    .cat-projects { background: rgba(108,140,255,.12); color: var(--accent); }
+    .cat-tools { background: rgba(52,211,153,.12); color: var(--accent3); }
+    .cat-docs { background: rgba(167,139,250,.12); color: var(--accent2); }
+    .cat-cloud { background: rgba(245,158,66,.12); color: var(--accent4); }
+    .cat-learning { background: rgba(244,114,182,.12); color: var(--accent5); }
+    .cat-comms { background: rgba(108,140,255,.12); color: var(--accent); }
+
+    /* ── Empty State ────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty-state svg { margin-bottom: 16px; opacity: .4; }
+    .empty-state p { font-size: .9rem; margin-bottom: 16px; }
+
+    /* ── Editable indicator ─────────────────────────────────── */
+    [contenteditable]:hover {
+      outline: 1px dashed var(--border);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+    [contenteditable]:focus {
+      outline: 1px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app">
+    <!-- ─── Top Bar ─────────────────────────────────────── -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="logo">Y</div>
+        <span>Command Center</span>
+      </div>
+
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="globalSearch" placeholder="Search everything..." autocomplete="off">
+        <kbd>/</kbd>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="clock" id="clock"></span>
+        <button class="btn-icon" onclick="openAddModal()" title="Add new link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="btn-icon" id="menuToggle" title="Toggle menu" style="display:none">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ─── Sidebar ─────────────────────────────────────── -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Main</div>
+        <a class="nav-link active" data-section="dashboard" onclick="switchSection('dashboard')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a class="nav-link" data-section="projects" onclick="switchSection('projects')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Projects
+          <span class="badge" id="projectCount">0</span>
+        </a>
+        <a class="nav-link" data-section="tools" onclick="switchSection('tools')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Tools &amp; Apps
+        </a>
+        <a class="nav-link" data-section="bookmarks" onclick="switchSection('bookmarks')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          Bookmarks
+        </a>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Resources</div>
+        <a class="nav-link" data-section="docs" onclick="switchSection('docs')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Docs &amp; Books
+        </a>
+        <a class="nav-link" data-section="cheatsheet" onclick="switchSection('cheatsheet')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Cheat Sheets
+        </a>
+        <a class="nav-link" data-section="cloud" onclick="switchSection('cloud')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          Cloud &amp; Storage
+        </a>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Quick</div>
+        <a class="nav-link" data-section="notes" onclick="switchSection('notes')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Quick Notes
+        </a>
+      </div>
+
+      <div class="sidebar-section" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border);">
+        <div style="padding: 0 12px; font-size: .75rem; color: var(--muted); line-height: 1.6;">
+          <div><strong style="color: var(--text);">Shortcuts</strong></div>
+          <div><kbd style="background:var(--border);padding:1px 5px;border-radius:3px;font-size:.7rem">/</kbd> Search</div>
+          <div><kbd style="background:var(--border);padding:1px 5px;border-radius:3px;font-size:.7rem">N</kbd> New link</div>
+          <div><kbd style="background:var(--border);padding:1px 5px;border-radius:3px;font-size:.7rem">1-7</kbd> Sections</div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ─── Main Content ────────────────────────────────── -->
+    <main class="main" id="mainContent">
+
+      <!-- ══ DASHBOARD ══════════════════════════════════ -->
+      <div class="section active" id="sec-dashboard">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title" id="greeting">Good morning</h1>
+            <p class="section-subtitle">Your workspace at a glance</p>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Total Links</div>
+            <div class="stat-value" id="statLinks">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Projects</div>
+            <div class="stat-value" id="statProjects">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tools</div>
+            <div class="stat-value" id="statTools">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Bookmarks</div>
+            <div class="stat-value" id="statBookmarks">0</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 14px;">Quick Access</h3>
+        <div class="bm-bar" id="quickAccessBar"></div>
+
+        <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 14px;">Recently Added</h3>
+        <div class="grid grid-3" id="recentCards"></div>
+      </div>
+
+      <!-- ══ PROJECTS ═══════════════════════════════════ -->
+      <div class="section" id="sec-projects">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Projects</h1>
+            <p class="section-subtitle">All your project repositories and apps</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal('projects')">+ Add Project</button>
+        </div>
+        <div class="grid grid-2" id="projectsGrid"></div>
+        <div class="empty-state" id="emptyProjects" style="display:none">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <p>No projects yet. Add your first project!</p>
+          <button class="btn btn-primary" onclick="openAddModal('projects')">+ Add Project</button>
+        </div>
+      </div>
+
+      <!-- ══ TOOLS & APPS ═══════════════════════════════ -->
+      <div class="section" id="sec-tools">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Tools &amp; Apps</h1>
+            <p class="section-subtitle">Dev tools, SaaS, and frequently used apps</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal('tools')">+ Add Tool</button>
+        </div>
+        <div class="grid grid-3" id="toolsGrid"></div>
+        <div class="empty-state" id="emptyTools" style="display:none">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <p>No tools added yet.</p>
+          <button class="btn btn-primary" onclick="openAddModal('tools')">+ Add Tool</button>
+        </div>
+      </div>
+
+      <!-- ══ BOOKMARKS ══════════════════════════════════ -->
+      <div class="section" id="sec-bookmarks">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Bookmarks</h1>
+            <p class="section-subtitle">Saved links and external resources</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal('bookmarks')">+ Add Bookmark</button>
+        </div>
+        <div class="grid grid-3" id="bookmarksGrid"></div>
+        <div class="empty-state" id="emptyBookmarks" style="display:none">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <p>No bookmarks yet.</p>
+          <button class="btn btn-primary" onclick="openAddModal('bookmarks')">+ Add Bookmark</button>
+        </div>
+      </div>
+
+      <!-- ══ DOCS & BOOKS ═══════════════════════════════ -->
+      <div class="section" id="sec-docs">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Docs &amp; Books</h1>
+            <p class="section-subtitle">Documentation, books, courses, and learning</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal('docs')">+ Add Resource</button>
+        </div>
+        <div class="grid grid-2" id="docsGrid"></div>
+        <div class="empty-state" id="emptyDocs" style="display:none">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <p>No resources added yet.</p>
+          <button class="btn btn-primary" onclick="openAddModal('docs')">+ Add Resource</button>
+        </div>
+      </div>
+
+      <!-- ══ CHEAT SHEETS ═══════════════════════════════ -->
+      <div class="section" id="sec-cheatsheet">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Cheat Sheets</h1>
+            <p class="section-subtitle">Quick reference for commands and snippets</p>
+          </div>
+        </div>
+
+        <div class="cheat-group">
+          <div class="cheat-group-header" onclick="toggleCheat(this)">
+            <span class="cheat-group-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent3)" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Git Commands
+            </span>
+            <svg class="cheat-group-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="cheat-body">
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git status</span><span class="cheat-desc">Show working tree status</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git log --oneline -20</span><span class="cheat-desc">Last 20 commits, compact</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git stash</span><span class="cheat-desc">Stash current changes</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git stash pop</span><span class="cheat-desc">Re-apply stashed changes</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git branch -a</span><span class="cheat-desc">List all branches (local + remote)</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git checkout -b name</span><span class="cheat-desc">Create and switch to new branch</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git rebase -i HEAD~n</span><span class="cheat-desc">Interactive rebase last n commits</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git cherry-pick &lt;sha&gt;</span><span class="cheat-desc">Apply a specific commit</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git diff --cached</span><span class="cheat-desc">Show staged changes</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">git reset --soft HEAD~1</span><span class="cheat-desc">Undo last commit, keep changes staged</span></div>
+          </div>
+        </div>
+
+        <div class="cheat-group">
+          <div class="cheat-group-header" onclick="toggleCheat(this)">
+            <span class="cheat-group-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent4)" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              JavaScript / Node
+            </span>
+            <svg class="cheat-group-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="cheat-body">
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.map(fn)</span><span class="cheat-desc">Transform each element, return new array</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.filter(fn)</span><span class="cheat-desc">Keep elements where fn returns true</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.reduce(fn, init)</span><span class="cheat-desc">Accumulate values into single result</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.find(fn)</span><span class="cheat-desc">Return first element matching predicate</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.forEach(fn)</span><span class="cheat-desc">Execute fn for each element (no return)</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.some(fn) / .every(fn)</span><span class="cheat-desc">Test if some/all elements pass</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">.flat(depth)</span><span class="cheat-desc">Flatten nested arrays by depth</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Object.keys(obj)</span><span class="cheat-desc">Array of an object's own keys</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Object.entries(obj)</span><span class="cheat-desc">Array of [key, value] pairs</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">structuredClone(obj)</span><span class="cheat-desc">Deep clone any object</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">npm ls --depth=0</span><span class="cheat-desc">List top-level installed packages</span></div>
+          </div>
+        </div>
+
+        <div class="cheat-group">
+          <div class="cheat-group-header" onclick="toggleCheat(this)">
+            <span class="cheat-group-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/></svg>
+              React / Frontend
+            </span>
+            <svg class="cheat-group-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="cheat-body">
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">npx create-react-app name</span><span class="cheat-desc">Scaffold new React project</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">npm create vite@latest</span><span class="cheat-desc">Scaffold with Vite (faster)</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">useState(initial)</span><span class="cheat-desc">State hook: [value, setter]</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">useEffect(fn, [deps])</span><span class="cheat-desc">Side-effect hook with dependency array</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">useRef(initial)</span><span class="cheat-desc">Mutable ref that persists across renders</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">useMemo(fn, [deps])</span><span class="cheat-desc">Memoize expensive computations</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">useCallback(fn, [deps])</span><span class="cheat-desc">Memoize callback functions</span></div>
+          </div>
+        </div>
+
+        <div class="cheat-group">
+          <div class="cheat-group-header" onclick="toggleCheat(this)">
+            <span class="cheat-group-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent5)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Terminal / Shell
+            </span>
+            <svg class="cheat-group-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="cheat-body">
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Ctrl + R</span><span class="cheat-desc">Reverse search command history</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">lsof -i :PORT</span><span class="cheat-desc">Find what's using a port</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">kill -9 $(lsof -t -i:PORT)</span><span class="cheat-desc">Kill process on a port</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">du -sh */</span><span class="cheat-desc">Folder sizes in current dir</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">history | grep "keyword"</span><span class="cheat-desc">Search command history</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">chmod +x script.sh</span><span class="cheat-desc">Make a script executable</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">curl -s url | jq .</span><span class="cheat-desc">Fetch and pretty-print JSON</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">watch -n 2 "command"</span><span class="cheat-desc">Re-run command every 2 seconds</span></div>
+          </div>
+        </div>
+
+        <div class="cheat-group">
+          <div class="cheat-group-header" onclick="toggleCheat(this)">
+            <span class="cheat-group-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"/></svg>
+              VS Code Shortcuts
+            </span>
+            <svg class="cheat-group-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+          <div class="cheat-body">
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + P</span><span class="cheat-desc">Quick open file by name</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + Shift + P</span><span class="cheat-desc">Command palette</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + D</span><span class="cheat-desc">Select next occurrence of word</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Alt + Up/Down</span><span class="cheat-desc">Move line up/down</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + /</span><span class="cheat-desc">Toggle line comment</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + B</span><span class="cheat-desc">Toggle sidebar</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + `</span><span class="cheat-desc">Toggle integrated terminal</span></div>
+            <div class="cheat-row"><span class="cheat-cmd" onclick="copyCmd(this)">Cmd/Ctrl + Shift + F</span><span class="cheat-desc">Search across all files</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CLOUD & STORAGE ════════════════════════════ -->
+      <div class="section" id="sec-cloud">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Cloud &amp; Storage</h1>
+            <p class="section-subtitle">Google Drive, Notion, and cloud platforms</p>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal('cloud')">+ Add Link</button>
+        </div>
+        <div class="grid grid-2" id="cloudGrid"></div>
+        <div class="empty-state" id="emptyCloud" style="display:none">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          <p>No cloud links yet.</p>
+          <button class="btn btn-primary" onclick="openAddModal('cloud')">+ Add Link</button>
+        </div>
+      </div>
+
+      <!-- ══ QUICK NOTES ════════════════════════════════ -->
+      <div class="section" id="sec-notes">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Quick Notes</h1>
+            <p class="section-subtitle">Scratch pad for temporary notes and snippets</p>
+          </div>
+        </div>
+        <div class="notes-area">
+          <textarea id="notesArea" placeholder="Type your notes here... (auto-saved to localStorage)"></textarea>
+          <div class="notes-meta">
+            <span id="notesSaved">Not saved yet</span>
+            <button class="btn" onclick="clearNotes()" style="padding: 5px 12px; font-size:.78rem;">Clear</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ─── Add / Edit Modal ────────────────────────────── -->
+  <div class="modal-overlay" id="addModal">
+    <div class="modal">
+      <h2 class="modal-title" id="modalTitle">Add New Link</h2>
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" id="fName" placeholder="e.g. GitHub Repo">
+      </div>
+      <div class="form-group">
+        <label>URL</label>
+        <input type="url" id="fUrl" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Description (optional)</label>
+        <input type="text" id="fDesc" placeholder="Short description">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="fCategory">
+          <option value="projects">Projects</option>
+          <option value="tools">Tools & Apps</option>
+          <option value="bookmarks">Bookmarks</option>
+          <option value="docs">Docs & Books</option>
+          <option value="cloud">Cloud & Storage</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tags (comma-separated, optional)</label>
+        <input type="text" id="fTags" placeholder="react, frontend, api">
+      </div>
+      <div class="form-group">
+        <label>Color Accent</label>
+        <select id="fColor">
+          <option value="blue">Blue</option>
+          <option value="green">Green</option>
+          <option value="purple">Purple</option>
+          <option value="orange">Orange</option>
+          <option value="pink">Pink</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="deleteBtn" style="display:none; margin-right:auto;" onclick="deleteLink()">Delete</button>
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveLink()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Toast Container ─────────────────────────────── -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // ════════════════════════════════════════════════════
+    //  DATA LAYER (localStorage)
+    // ════════════════════════════════════════════════════
+    const STORAGE_KEY = 'cc_workspace_data';
+    const NOTES_KEY   = 'cc_workspace_notes';
+
+    const DEFAULT_DATA = {
+      links: [
+        // ── Sample Projects ──
+        { id: id(), name: 'Array Methods & Callbacks', url: 'https://github.com/Yonathan-Admasu728/Array-Methods-and-Callbacks', desc: 'JavaScript array methods practice repo', category: 'projects', tags: ['javascript', 'arrays'], color: 'blue', ts: Date.now() },
+
+        // ── Sample Tools ──
+        { id: id(), name: 'GitHub', url: 'https://github.com', desc: 'Code hosting and version control', category: 'tools', tags: ['dev', 'git'], color: 'green', ts: Date.now() - 1000 },
+        { id: id(), name: 'VS Code Web', url: 'https://vscode.dev', desc: 'Browser-based VS Code editor', category: 'tools', tags: ['editor', 'dev'], color: 'blue', ts: Date.now() - 2000 },
+        { id: id(), name: 'ChatGPT', url: 'https://chat.openai.com', desc: 'AI assistant', category: 'tools', tags: ['ai', 'productivity'], color: 'green', ts: Date.now() - 3000 },
+        { id: id(), name: 'Claude', url: 'https://claude.ai', desc: 'Anthropic AI assistant', category: 'tools', tags: ['ai', 'productivity'], color: 'purple', ts: Date.now() - 3500 },
+        { id: id(), name: 'Vercel', url: 'https://vercel.com/dashboard', desc: 'Deploy and host frontend projects', category: 'tools', tags: ['hosting', 'deploy'], color: 'blue', ts: Date.now() - 4000 },
+        { id: id(), name: 'Figma', url: 'https://figma.com', desc: 'Collaborative design tool', category: 'tools', tags: ['design', 'ui'], color: 'purple', ts: Date.now() - 5000 },
+        { id: id(), name: 'Postman', url: 'https://web.postman.co', desc: 'API testing and documentation', category: 'tools', tags: ['api', 'testing'], color: 'orange', ts: Date.now() - 6000 },
+
+        // ── Sample Bookmarks ──
+        { id: id(), name: 'Stack Overflow', url: 'https://stackoverflow.com', desc: 'Developer Q&A community', category: 'bookmarks', tags: ['reference'], color: 'orange', ts: Date.now() - 7000 },
+        { id: id(), name: 'MDN Web Docs', url: 'https://developer.mozilla.org', desc: 'Definitive web technology reference', category: 'bookmarks', tags: ['docs', 'reference'], color: 'blue', ts: Date.now() - 8000 },
+        { id: id(), name: 'Dev.to', url: 'https://dev.to', desc: 'Community of developers', category: 'bookmarks', tags: ['blog', 'community'], color: 'green', ts: Date.now() - 9000 },
+
+        // ── Sample Docs/Books ──
+        { id: id(), name: 'Eloquent JavaScript', url: 'https://eloquentjavascript.net', desc: 'Free online JS book', category: 'docs', tags: ['book', 'javascript'], color: 'orange', ts: Date.now() - 10000 },
+        { id: id(), name: 'React Documentation', url: 'https://react.dev', desc: 'Official React docs', category: 'docs', tags: ['react', 'docs'], color: 'blue', ts: Date.now() - 11000 },
+        { id: id(), name: 'JavaScript.info', url: 'https://javascript.info', desc: 'Modern JavaScript tutorial', category: 'docs', tags: ['javascript', 'tutorial'], color: 'purple', ts: Date.now() - 12000 },
+
+        // ── Sample Cloud/Storage ──
+        { id: id(), name: 'Google Drive', url: 'https://drive.google.com', desc: 'Cloud file storage', category: 'cloud', tags: ['storage', 'google'], color: 'blue', ts: Date.now() - 13000 },
+        { id: id(), name: 'Notion', url: 'https://notion.so', desc: 'All-in-one workspace', category: 'cloud', tags: ['notes', 'wiki'], color: 'purple', ts: Date.now() - 14000 },
+      ]
+    };
+
+    function id() { return Math.random().toString(36).slice(2, 10); }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch(e) {}
+      return null;
+    }
+
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    let DATA = loadData() || DEFAULT_DATA;
+    if (!loadData()) saveData(DATA);
+
+    // ════════════════════════════════════════════════════
+    //  RENDER
+    // ════════════════════════════════════════════════════
+    const colorMap = {
+      blue:   { bg: 'rgba(108,140,255,.12)', fg: 'var(--accent)',  accent: 'var(--accent)' },
+      green:  { bg: 'rgba(52,211,153,.12)',  fg: 'var(--accent3)', accent: 'var(--accent3)' },
+      purple: { bg: 'rgba(167,139,250,.12)', fg: 'var(--accent2)', accent: 'var(--accent2)' },
+      orange: { bg: 'rgba(245,158,66,.12)',  fg: 'var(--accent4)', accent: 'var(--accent4)' },
+      pink:   { bg: 'rgba(244,114,182,.12)', fg: 'var(--accent5)', accent: 'var(--accent5)' },
+    };
+
+    const tagColorCycle = ['', 'green', 'purple', 'orange', 'pink'];
+
+    function getInitials(name) {
+      return name.split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    function createCard(item) {
+      const c = colorMap[item.color] || colorMap.blue;
+      const tags = (item.tags || []).map((t, i) =>
+        `<span class="tag ${tagColorCycle[i % tagColorCycle.length]}">${t}</span>`
+      ).join('');
+      return `
+        <div class="card" style="--card-accent:${c.accent}" data-id="${item.id}" onclick="handleCardClick(event, '${item.id}')">
+          <div class="card-icon" style="background:${c.bg};color:${c.fg}">${getInitials(item.name)}</div>
+          <div class="card-title">${esc(item.name)}</div>
+          <div class="card-desc">${esc(item.desc || '')}</div>
+          ${tags ? `<div class="card-tags">${tags}</div>` : ''}
+        </div>`;
+    }
+
+    function createLinkCard(item) {
+      const c = colorMap[item.color] || colorMap.blue;
+      return `
+        <div class="link-card" data-id="${item.id}" onclick="handleCardClick(event, '${item.id}')">
+          <div class="link-icon" style="background:${c.bg};color:${c.fg}">${getInitials(item.name)}</div>
+          <div class="link-info">
+            <div class="link-name">${esc(item.name)}</div>
+            <div class="link-url">${esc(item.desc || item.url)}</div>
+          </div>
+          <svg class="link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>`;
+    }
+
+    function esc(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function renderAll() {
+      const byCategory = {};
+      DATA.links.forEach(l => {
+        if (!byCategory[l.category]) byCategory[l.category] = [];
+        byCategory[l.category].push(l);
+      });
+
+      // Sort each category by timestamp desc
+      Object.values(byCategory).forEach(arr => arr.sort((a, b) => b.ts - a.ts));
+
+      // Projects
+      const pGrid = document.getElementById('projectsGrid');
+      const projects = byCategory.projects || [];
+      pGrid.innerHTML = projects.map(createCard).join('');
+      document.getElementById('emptyProjects').style.display = projects.length ? 'none' : 'block';
+      document.getElementById('projectCount').textContent = projects.length;
+
+      // Tools
+      const tGrid = document.getElementById('toolsGrid');
+      const tools = byCategory.tools || [];
+      tGrid.innerHTML = tools.map(createLinkCard).join('');
+      document.getElementById('emptyTools').style.display = tools.length ? 'none' : 'block';
+
+      // Bookmarks
+      const bGrid = document.getElementById('bookmarksGrid');
+      const bookmarks = byCategory.bookmarks || [];
+      bGrid.innerHTML = bookmarks.map(createLinkCard).join('');
+      document.getElementById('emptyBookmarks').style.display = bookmarks.length ? 'none' : 'block';
+
+      // Docs
+      const dGrid = document.getElementById('docsGrid');
+      const docs = byCategory.docs || [];
+      dGrid.innerHTML = docs.map(createCard).join('');
+      document.getElementById('emptyDocs').style.display = docs.length ? 'none' : 'block';
+
+      // Cloud
+      const cGrid = document.getElementById('cloudGrid');
+      const cloud = byCategory.cloud || [];
+      cGrid.innerHTML = cloud.map(createCard).join('');
+      document.getElementById('emptyCloud').style.display = cloud.length ? 'none' : 'block';
+
+      // Stats
+      document.getElementById('statLinks').textContent = DATA.links.length;
+      document.getElementById('statProjects').textContent = projects.length;
+      document.getElementById('statTools').textContent = tools.length;
+      document.getElementById('statBookmarks').textContent = bookmarks.length + docs.length + cloud.length;
+
+      // Quick Access (top 8 most recent)
+      const qBar = document.getElementById('quickAccessBar');
+      const recent = [...DATA.links].sort((a, b) => b.ts - a.ts).slice(0, 8);
+      qBar.innerHTML = recent.map(l => {
+        const c = colorMap[l.color] || colorMap.blue;
+        return `<a class="bm-chip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.desc || '')}">
+          <span style="width:8px;height:8px;border-radius:50%;background:${c.fg};display:inline-block;flex-shrink:0"></span>
+          ${esc(l.name)}
+        </a>`;
+      }).join('');
+
+      // Recent Cards (6)
+      const rGrid = document.getElementById('recentCards');
+      rGrid.innerHTML = recent.slice(0, 6).map(createLinkCard).join('');
+    }
+
+    // ════════════════════════════════════════════════════
+    //  NAVIGATION
+    // ════════════════════════════════════════════════════
+    const sections = ['dashboard', 'projects', 'tools', 'bookmarks', 'docs', 'cheatsheet', 'cloud', 'notes'];
+
+    function switchSection(name) {
+      sections.forEach(s => {
+        const el = document.getElementById('sec-' + s);
+        if (el) el.classList.toggle('active', s === name);
+      });
+      document.querySelectorAll('.nav-link').forEach(a => {
+        a.classList.toggle('active', a.dataset.section === name);
+      });
+      // Close mobile sidebar
+      document.getElementById('sidebar').classList.remove('mobile-open');
+    }
+
+    // ════════════════════════════════════════════════════
+    //  CARD INTERACTIONS
+    // ════════════════════════════════════════════════════
+    let editingId = null;
+
+    function handleCardClick(e, linkId) {
+      e.preventDefault();
+      const link = DATA.links.find(l => l.id === linkId);
+      if (!link) return;
+
+      if (e.ctrlKey || e.metaKey || e.shiftKey) {
+        // Modifier key = open URL
+        window.open(link.url, '_blank');
+      } else {
+        // Normal click = edit
+        openEditModal(link);
+      }
+    }
+
+    function openEditModal(link) {
+      editingId = link.id;
+      document.getElementById('modalTitle').textContent = 'Edit Link';
+      document.getElementById('fName').value = link.name;
+      document.getElementById('fUrl').value = link.url;
+      document.getElementById('fDesc').value = link.desc || '';
+      document.getElementById('fCategory').value = link.category;
+      document.getElementById('fTags').value = (link.tags || []).join(', ');
+      document.getElementById('fColor').value = link.color || 'blue';
+      document.getElementById('deleteBtn').style.display = 'inline-flex';
+      document.getElementById('addModal').classList.add('open');
+    }
+
+    function openAddModal(category) {
+      editingId = null;
+      document.getElementById('modalTitle').textContent = 'Add New Link';
+      document.getElementById('fName').value = '';
+      document.getElementById('fUrl').value = '';
+      document.getElementById('fDesc').value = '';
+      document.getElementById('fCategory').value = category || 'bookmarks';
+      document.getElementById('fTags').value = '';
+      document.getElementById('fColor').value = 'blue';
+      document.getElementById('deleteBtn').style.display = 'none';
+      document.getElementById('addModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('addModal').classList.remove('open');
+      editingId = null;
+    }
+
+    function saveLink() {
+      const name = document.getElementById('fName').value.trim();
+      const url  = document.getElementById('fUrl').value.trim();
+      if (!name || !url) { toast('Name and URL are required', 'info'); return; }
+
+      const obj = {
+        id: editingId || id(),
+        name,
+        url,
+        desc: document.getElementById('fDesc').value.trim(),
+        category: document.getElementById('fCategory').value,
+        tags: document.getElementById('fTags').value.split(',').map(t => t.trim()).filter(Boolean),
+        color: document.getElementById('fColor').value,
+        ts: Date.now(),
+      };
+
+      if (editingId) {
+        const idx = DATA.links.findIndex(l => l.id === editingId);
+        if (idx !== -1) DATA.links[idx] = obj;
+        toast('Link updated!', 'success');
+      } else {
+        DATA.links.push(obj);
+        toast('Link added!', 'success');
+      }
+
+      saveData(DATA);
+      renderAll();
+      closeModal();
+    }
+
+    function deleteLink() {
+      if (!editingId) return;
+      if (!confirm('Delete this link?')) return;
+      DATA.links = DATA.links.filter(l => l.id !== editingId);
+      saveData(DATA);
+      renderAll();
+      closeModal();
+      toast('Link deleted', 'info');
+    }
+
+    // ════════════════════════════════════════════════════
+    //  SEARCH
+    // ════════════════════════════════════════════════════
+    const searchInput = document.getElementById('globalSearch');
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.toLowerCase().trim();
+      if (!q) { renderAll(); return; }
+
+      const matched = DATA.links.filter(l =>
+        l.name.toLowerCase().includes(q) ||
+        (l.desc || '').toLowerCase().includes(q) ||
+        (l.tags || []).some(t => t.toLowerCase().includes(q)) ||
+        l.category.toLowerCase().includes(q)
+      );
+
+      // Show results on dashboard
+      switchSection('dashboard');
+      document.getElementById('recentCards').innerHTML = matched.length
+        ? matched.map(createLinkCard).join('')
+        : '<div class="empty-state"><p>No results for "' + esc(q) + '"</p></div>';
+    });
+
+    // ════════════════════════════════════════════════════
+    //  CHEAT SHEET TOGGLE
+    // ════════════════════════════════════════════════════
+    function toggleCheat(header) {
+      header.parentElement.classList.toggle('collapsed');
+    }
+
+    function copyCmd(el) {
+      const text = el.textContent.trim();
+      navigator.clipboard.writeText(text).then(() => toast('Copied: ' + text, 'success'));
+    }
+
+    // ════════════════════════════════════════════════════
+    //  NOTES
+    // ════════════════════════════════════════════════════
+    const notesArea = document.getElementById('notesArea');
+    notesArea.value = localStorage.getItem(NOTES_KEY) || '';
+
+    let notesTimeout;
+    notesArea.addEventListener('input', () => {
+      clearTimeout(notesTimeout);
+      notesTimeout = setTimeout(() => {
+        localStorage.setItem(NOTES_KEY, notesArea.value);
+        document.getElementById('notesSaved').textContent = 'Saved at ' + new Date().toLocaleTimeString();
+      }, 500);
+    });
+
+    function clearNotes() {
+      if (!confirm('Clear all notes?')) return;
+      notesArea.value = '';
+      localStorage.removeItem(NOTES_KEY);
+      document.getElementById('notesSaved').textContent = 'Cleared';
+    }
+
+    // ════════════════════════════════════════════════════
+    //  CLOCK & GREETING
+    // ════════════════════════════════════════════════════
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const h = now.getHours();
+      let g = 'Good evening';
+      if (h < 12) g = 'Good morning';
+      else if (h < 17) g = 'Good afternoon';
+      document.getElementById('greeting').textContent = g;
+    }
+    updateClock();
+    setInterval(updateClock, 30000);
+
+    // ════════════════════════════════════════════════════
+    //  TOAST
+    // ════════════════════════════════════════════════════
+    function toast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${
+        type === 'success' ? '<polyline points="20 6 9 17 4 12"/>' : '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'
+      }</svg> ${esc(msg)}`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // ════════════════════════════════════════════════════
+    //  KEYBOARD SHORTCUTS
+    // ════════════════════════════════════════════════════
+    document.addEventListener('keydown', (e) => {
+      // Don't fire shortcuts when typing in inputs
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+        if (e.key === 'Escape') { e.target.blur(); closeModal(); }
+        return;
+      }
+
+      if (e.key === '/') { e.preventDefault(); searchInput.focus(); }
+      if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openAddModal(); }
+      if (e.key === 'Escape') closeModal();
+
+      const numMap = { '1': 'dashboard', '2': 'projects', '3': 'tools', '4': 'bookmarks', '5': 'docs', '6': 'cheatsheet', '7': 'cloud', '8': 'notes' };
+      if (numMap[e.key]) switchSection(numMap[e.key]);
+    });
+
+    // ════════════════════════════════════════════════════
+    //  MOBILE MENU
+    // ════════════════════════════════════════════════════
+    const mql = window.matchMedia('(max-width: 900px)');
+    function handleMobile(e) {
+      document.getElementById('menuToggle').style.display = e.matches ? 'grid' : 'none';
+    }
+    mql.addEventListener('change', handleMobile);
+    handleMobile(mql);
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+
+    // Close modal on overlay click
+    document.getElementById('addModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('addModal')) closeModal();
+    });
+
+    // ════════════════════════════════════════════════════
+    //  INITIAL RENDER
+    // ════════════════════════════════════════════════════
+    renderAll();
+  </script>
+</body>
 </html>
